@@ -9,8 +9,23 @@ name: Code Guardian (reusable)
 on:
   workflow_call:
     secrets:
+      # Multi-provider AI support
+      AI_PROVIDER:
+        required: false
+      AI_MODEL:
+        required: false
+      AI_API_KEY:
+        required: false
+      AI_BASE_URL:
+        required: false
+      # Provider-specific keys (for backward compatibility)
+      ANTHROPIC_API_KEY:
+        required: false
+      OPENAI_API_KEY:
+        required: false
       COPILOT_PAT:
-        required: true
+        required: false
+      # Notifications
       SLACK_WEBHOOK_URL:
         required: false
       EMAIL_SMTP_HOST:
