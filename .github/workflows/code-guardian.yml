@@ -25,6 +25,9 @@ on:
         required: false
       COPILOT_PAT:
         required: false
+      # Cross-repo access token for private central repo
+      GUARDIAN_PAT:
+        required: false
       # Notifications
       SLACK_WEBHOOK_URL:
         required: false
@@ -47,18 +50,10 @@ permissions:
 jobs:
   scan:
     name: scan
-    # macOS + linux self-hosted runners both work ([self-hosted, linux, code-guardian])
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
-      # ---- 0. Pre-run workspace purification (self-hosted runners persist)
-     # - name: Purify workspace
-      #  run: |
-      #    echo "[guardian] Cleaning workspace from any previous run"
-       #   rm -rf "${{ github.workspace }}/.guardian-tmp" || true
-        #  mkdir -p "${{ github.workspace }}/.guardian-tmp"
-
       # ---- 1. Check out the PR head (full history needed for git diff)
       - name: Checkout PR
         uses: actions/checkout@v4
@@ -73,9 +68,7 @@ jobs:
           repository: dept/dtin-commit-agent
           ref: main
           path: .guardian
-          token: ${{ secrets.GH_TOKEN || github.token }}  # Add this line
-          # If the central repo is private, set READ_TOKEN as an org secret:
-          # token: ${{ secrets.READ_TOKEN }}
+          token: ${{ secrets.GUARDIAN_PAT || github.token }}
 
       # ---- 3. Set up Node 20
       - name: Setup Node 20
