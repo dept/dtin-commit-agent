@@ -72,7 +72,7 @@ jobs:
           DIFF_PATH: ${{ steps.diff.outputs.diff_path }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # AI provider secrets from central repo
-          AI_PROVIDER: ${{ secrets.AI_PROVIDER || 'copilot' }}
+          AI_PROVIDER: ${{ secrets.AI_PROVIDER || 'claude' }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
