@@ -2,45 +2,13 @@
 # BMAD Code Guardian — reusable workflow
 #
 # Lives in dept/dtin-commit-agent/.github/workflows/code-guardian.yml
-# Consumer repos call it via `uses: dept/dtin-commit-agent/.github/workflows/code-guardian.yml@main`
-#
-# Consumer workflow should use: secrets: inherit
+# Secrets are stored IN THIS REPO, not passed from consumer repos
 # =====================================================================
 name: Code Guardian (reusable)
 
 on:
   workflow_call:
-    secrets:
-      # Multi-provider AI support
-      AI_PROVIDER:
-        required: false
-      AI_MODEL:
-        required: false
-      AI_API_KEY:
-        required: false
-      AI_BASE_URL:
-        required: false
-      # Provider-specific keys (for backward compatibility)
-      ANTHROPIC_API_KEY:
-        required: false
-      OPENAI_API_KEY:
-        required: false
-      COPILOT_PAT:
-        required: false
-      # Cross-repo access token for private central repo
-      GUARDIAN_PAT:
-        required: false
-      # Notifications
-      SLACK_WEBHOOK_URL:
-        required: false
-      EMAIL_SMTP_HOST:
-        required: false
-      EMAIL_SMTP_USER:
-        required: false
-      EMAIL_SMTP_PASS:
-        required: false
-      EMAIL_RECIPIENTS:
-        required: false
+    # No secrets section - workflow uses its own repo secrets
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -57,21 +25,23 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      # ---- 1. Check out the PR head (full history needed for git diff)
+      # ---- 1. Check out the PR head from consumer repo
       - name: Checkout PR
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      # ---- 2. Pull the central BMAD module so we have the orchestrator + prompts
+      # ---- 2. Pull the central BMAD module (using central repo's own GUARDIAN_PAT)
       - name: Checkout Code Guardian
         uses: actions/checkout@v4
         with:
           repository: dept/dtin-commit-agent
           ref: main
           path: .guardian
-          token: ${{ secrets.GUARDIAN_PAT || github.token }}
+          token: ${{ secrets.GUARDIAN_PAT }}
 
       # ---- 3. Set up Node 20
       - name: Setup Node 20
@@ -99,27 +69,26 @@ jobs:
           echo "Diff size: $(wc -l < "$DIFF_OUT") lines"
           echo "diff_path=$DIFF_OUT" >> "$GITHUB_OUTPUT"
 
-      # ---- 6. Run the orchestrator
+      # ---- 6. Run the orchestrator (using central repo's own secrets)
       - name: Run Code Guardian
         env:
           DIFF_PATH: ${{ steps.diff.outputs.diff_path }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Multi-provider AI support
+          # AI provider secrets from central repo
           AI_PROVIDER: ${{ secrets.AI_PROVIDER || 'copilot' }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
-          AI_API_KEY: ${{ secrets.AI_API_KEY || secrets.ANTHROPIC_API_KEY || secrets.OPENAI_API_KEY || secrets.COPILOT_PAT }}
-          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
-          # Legacy support (still works)
-          COPILOT_PAT: ${{ secrets.COPILOT_PAT }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          # PR context
+          COPILOT_PAT: ${{ secrets.COPILOT_PAT }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          # PR context from the event
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          # Notifications
+          # Notifications from central repo
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
           EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
@@ -128,7 +97,7 @@ jobs:
         working-directory: .guardian
         run: node dist/index.js
 
-      # ---- 7. Post-run cleanup (also runs on failure)
+      # ---- 7. Post-run cleanup
       - name: Cleanup
         if: always()
         run: |
