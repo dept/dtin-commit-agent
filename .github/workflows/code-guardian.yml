@@ -3,6 +3,8 @@
 #
 # Lives in dept/dtin-commit-agent/.github/workflows/code-guardian.yml
 # Consumer repos call it via `uses: dept/dtin-commit-agent/.github/workflows/code-guardian.yml@main`
+#
+# Consumer workflow should use: secrets: inherit
 # =====================================================================
 name: Code Guardian (reusable)
 
@@ -39,8 +41,9 @@ on:
         required: false
       EMAIL_RECIPIENTS:
         required: false
+
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true  
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
   contents: read
