@@ -2,13 +2,12 @@
 # BMAD Code Guardian — reusable workflow
 #
 # Lives in dept/dtin-commit-agent/.github/workflows/code-guardian.yml
-# Secrets are stored IN THIS REPO, not passed from consumer repos
+# For same-org private repos, github.token should work automatically
 # =====================================================================
 name: Code Guardian (reusable)
 
 on:
   workflow_call:
-    # No secrets section - workflow uses its own repo secrets
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -29,18 +28,17 @@ jobs:
       - name: Checkout PR
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
 
-      # ---- 2. Pull the central BMAD module (using central repo's own GUARDIAN_PAT)
+      # ---- 2. Pull the central BMAD module
+      # Since both repos are in same org (dept), github.token should work
       - name: Checkout Code Guardian
         uses: actions/checkout@v4
         with:
           repository: dept/dtin-commit-agent
           ref: main
           path: .guardian
-          token: ${{ secrets.GUARDIAN_PAT }}
 
       # ---- 3. Set up Node 20
       - name: Setup Node 20
