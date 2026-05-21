@@ -32,7 +32,6 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       # ---- 2. Pull the central BMAD module (using central repo's own GUARDIAN_PAT)
       - name: Checkout Code Guardian
