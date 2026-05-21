@@ -2,12 +2,39 @@
 # BMAD Code Guardian — reusable workflow
 #
 # Lives in dept/dtin-commit-agent/.github/workflows/code-guardian.yml
-# For same-org private repos, github.token should work automatically
+# Secrets are stored in central repo and accessed via workflow context
 # =====================================================================
 name: Code Guardian (reusable)
 
 on:
   workflow_call:
+    secrets:
+      GUARDIAN_PAT:
+        required: false
+      AI_PROVIDER:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
+      OPENAI_API_KEY:
+        required: false
+      COPILOT_PAT:
+        required: false
+      AI_MODEL:
+        required: false
+      AI_API_KEY:
+        required: false
+      AI_BASE_URL:
+        required: false
+      SLACK_WEBHOOK_URL:
+        required: false
+      EMAIL_SMTP_HOST:
+        required: false
+      EMAIL_SMTP_USER:
+        required: false
+      EMAIL_SMTP_PASS:
+        required: false
+      EMAIL_RECIPIENTS:
+        required: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -24,6 +51,17 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      # ---- Debug: Check if GUARDIAN_PAT exists
+      - name: Verify GUARDIAN_PAT
+        run: |
+          if [ -z "${{ secrets.GUARDIAN_PAT }}" ]; then
+            echo "ERROR: GUARDIAN_PAT secret is not set!"
+            echo "Please add it at: https://github.com/dept/dtin-commit-agent/settings/secrets/actions"
+            exit 1
+          else
+            echo "✓ GUARDIAN_PAT is set"
+          fi
+
       # ---- 1. Check out the PR head from consumer repo
       - name: Checkout PR
         uses: actions/checkout@v4
@@ -31,14 +69,14 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
 
-      # ---- 2. Pull the central BMAD module
-      # Since both repos are in same org (dept), github.token should work
+      # ---- 2. Pull the central BMAD module using GUARDIAN_PAT
       - name: Checkout Code Guardian
         uses: actions/checkout@v4
         with:
           repository: dept/dtin-commit-agent
           ref: main
           path: .guardian
+          token: ${{ secrets.GUARDIAN_PAT }}
 
       # ---- 3. Set up Node 20
       - name: Setup Node 20
@@ -66,12 +104,12 @@ jobs:
           echo "Diff size: $(wc -l < "$DIFF_OUT") lines"
           echo "diff_path=$DIFF_OUT" >> "$GITHUB_OUTPUT"
 
-      # ---- 6. Run the orchestrator (using central repo's own secrets)
+      # ---- 6. Run the orchestrator
       - name: Run Code Guardian
         env:
           DIFF_PATH: ${{ steps.diff.outputs.diff_path }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # AI provider secrets from central repo
+          # AI provider - defaults to 'claude'
           AI_PROVIDER: ${{ secrets.AI_PROVIDER || 'claude' }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -79,13 +117,13 @@ jobs:
           COPILOT_PAT: ${{ secrets.COPILOT_PAT }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
-          # PR context from the event
+          # PR context
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-          # Notifications from central repo
+          # Notifications
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           EMAIL_SMTP_HOST: ${{ secrets.EMAIL_SMTP_HOST }}
           EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
