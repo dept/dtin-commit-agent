@@ -9,3 +9,4 @@ coverage/
 .vscode/
 *.tsbuildinfo
 /tmp/
+.last-security-review.json
